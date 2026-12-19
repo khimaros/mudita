@@ -55,6 +55,7 @@ requirements.
 ```
 dana send <file>                         share a file until interrupted
 dana fetch <link-or-token> [-o <path>]   download a shared file
+dana --version                           print the version
 ```
 
 `send` prints the share token on stdout and logs the share link to stderr,

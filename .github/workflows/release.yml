@@ -1,0 +1,158 @@
+# build dana cli, linux desktop bundles, and bindu web app, then attach them
+# to a github release on pushed vX.Y.Z tags.
+# all build and packaging logic lives in scripts/release.sh and Makefile so
+# releases are runnable locally or from any other forge.
+name: release
+
+on:
+  push:
+    tags:
+      - "v[0-9]*.[0-9]*.[0-9]*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+  MISE_AUTO_INSTALL: "0"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: validate tag format and manifest versions
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "tag $GITHUB_REF_NAME does not match vX.Y.Z" >&2
+            exit 1
+          fi
+          tag_ver="${GITHUB_REF_NAME#v}"
+          cargo_ver="$(python3 -c 'import tomllib; d = tomllib.load(open("Cargo.toml", "rb")); print(d.get("package", {}).get("version") or d.get("workspace", {}).get("package", {}).get("version", ""))')"
+          if [[ "$cargo_ver" != "$tag_ver" ]]; then
+            echo "Cargo.toml version ($cargo_ver) != tag ($GITHUB_REF_NAME)" >&2
+            exit 1
+          fi
+          pubspec_raw="$(awk -F': *' '/^version:[[:space:]]*/ {print $2; exit}' pubspec.yaml)"
+          pubspec_ver="${pubspec_raw%%+*}"
+          if [[ "$pubspec_ver" != "$tag_ver" ]]; then
+            echo "pubspec.yaml version ($pubspec_raw) != tag ($GITHUB_REF_NAME)" >&2
+            exit 1
+          fi
+
+  build-dana:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-gnu
+            runner: ubuntu-24.04-arm
+          - target: aarch64-apple-darwin
+            runner: macos-latest
+          - target: x86_64-apple-darwin
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: rust
+
+      - name: add rust target
+        shell: bash
+        run: rustup target add "${{ matrix.target }}"
+
+      - name: build and package dana
+        shell: bash
+        run: bash scripts/release.sh dana "$GITHUB_REF_NAME" "${{ matrix.target }}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dana-${{ matrix.target }}
+          path: dist/dana-*.tar.gz
+          if-no-files-found: error
+
+  build-desktop:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: install linux desktop build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: rust flutter
+
+      - name: build and package desktop bundles
+        run: bash scripts/release.sh desktop "$GITHUB_REF_NAME" x86_64-unknown-linux-gnu
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-x86_64-unknown-linux-gnu
+          path: |
+            dist/mudita-*.tar.gz
+            dist/bindu-*.tar.gz
+          if-no-files-found: error
+
+  build-web:
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: rust flutter
+
+      - name: build and package web app
+        run: bash scripts/release.sh web "$GITHUB_REF_NAME"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bindu-web
+          path: dist/bindu-web-*.tar.gz
+          if-no-files-found: error
+
+  publish:
+    needs: [build-dana, build-desktop, build-web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: write checksums
+        working-directory: dist
+        run: LC_ALL=C sha256sum *.tar.gz > SHA256SUMS
+
+      - name: publish github release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$GITHUB_REF_NAME" \
+              --verify-tag \
+              --generate-notes
+          fi

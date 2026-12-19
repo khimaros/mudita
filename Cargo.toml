@@ -5,7 +5,7 @@ resolver = "2"
 members = ["core", "cli", "wasm"]
 
 [workspace.package]
-version = "0.0.1"
+version = "0.1.0"
 edition = "2021"
 rust-version = "1.89.0"
 publish = false
@@ -19,3 +19,7 @@ serde_json = "1.0.149"
 # already in the tree, and sharing one subscriber is what lets RUST_LOG show
 # veilid's own events next to ours.
 tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+
+[profile.release]
+# strip symbols and local build paths from release binaries.
+strip = true

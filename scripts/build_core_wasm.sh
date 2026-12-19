@@ -26,11 +26,12 @@ export PATH="$CARGO_HOME/bin:$HOME/.cargo/bin:$PATH"
 rustup target add "$TARGET"
 if ! wasm-bindgen --version 2>/dev/null | grep -q "$WBGEN_VERSION"; then
   echo "installing wasm-bindgen-cli $WBGEN_VERSION ..."
-  cargo install wasm-bindgen-cli --version "$WBGEN_VERSION"
+  cargo install --locked wasm-bindgen-cli --version "$WBGEN_VERSION"
 fi
 
 echo "compiling the mudita core to wasm ..."
-( cd "$ROOT" && cargo build --locked --"$PROFILE" --target "$TARGET" -p mudita-wasm )
+REMAP="--remap-path-prefix=${ROOT}=/src --remap-path-prefix=${HOME:-/build}=/build"
+( cd "$ROOT" && RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }$REMAP" cargo build --locked --"$PROFILE" --target "$TARGET" -p mudita-wasm )
 
 mkdir -p "$OUT"
 wasm-bindgen --out-dir "$OUT" --out-name "$OUT_NAME" --target web "$BUILT"

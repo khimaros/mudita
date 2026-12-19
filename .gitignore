@@ -44,6 +44,7 @@ app.*.map.json
 
 # rust cli
 /target/
+/dist/
 
 # python end-to-end tests
 **/.venv/

@@ -6,6 +6,7 @@ FLUTTER := $(MISE) flutter
 DART := $(MISE) dart
 CARGO := $(MISE) cargo
 DANA := target/release/dana
+RUST_REMAP := --remap-path-prefix=$(CURDIR)=/src --remap-path-prefix=$(HOME)=/build
 E2E := cd test/e2e && $(MISE) uv run
 
 # the production web build is deployed at veilid.tech/mudita.
@@ -19,13 +20,15 @@ BINDU_ID := com.khimaros.mudita.bindu
 
 .PHONY: build build-dana build-bindu-web build-bindu-web-e2e build-bindu \
 	build-mudita run-bindu run-mudita deps wasm core-wasm \
-	analyze fmt fmt-check test test-e2e screenshots precommit clean
+	bump release-dana release-desktop release-web release-checksums \
+	lint analyze fmt fmt-check test test-e2e screenshots precommit \
+	clean-intermediates clean
 
 build: build-dana build-bindu-web
 
 # the command line and the server: dana.
 build-dana:
-	$(CARGO) build --release
+	RUSTFLAGS="$(if $(RUSTFLAGS),$(RUSTFLAGS) )$(RUST_REMAP)" $(CARGO) build --release --locked -p dana
 
 # the web app is the flutter build plus the core it loads from wasm/.
 build-bindu-web: deps core-wasm
@@ -71,6 +74,29 @@ deps:
 wasm core-wasm:
 	$(MISE) bash scripts/build_core_wasm.sh
 
+# file-only version bump across Cargo.toml, Cargo.lock, and pubspec.yaml.
+# defaults to minor bump (X.Y.Z -> X.(Y+1).0); override with LEVEL=, VERSION=, BUILD=.
+bump:
+	python3 scripts/bump.py \
+		$(if $(LEVEL),--level $(LEVEL)) \
+		$(if $(VERSION),--version $(VERSION)) \
+		$(if $(BUILD),--build $(BUILD))
+
+# forge-portable release archives and checksums into dist/.
+release-dana:
+	$(MISE) bash scripts/release.sh dana
+
+release-desktop:
+	$(MISE) bash scripts/release.sh desktop
+
+release-web:
+	$(MISE) bash scripts/release.sh web
+
+release-checksums:
+	bash scripts/release.sh checksums
+
+lint: fmt-check analyze
+
 analyze:
 	$(FLUTTER) analyze
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
@@ -86,10 +112,11 @@ fmt-check:
 	$(CARGO) fmt --all --check
 	$(E2E) ruff format --check .
 
-# hermetic: dart unit + widget tests and rust unit tests.
+# hermetic: dart unit + widget tests, rust unit tests, and release checks.
 test:
 	$(FLUTTER) test
 	$(CARGO) test --workspace
+	python3 test/test_release_workflow.py
 
 # transfers real files between the cli, the web app and the core in a page
 # over the live veilid network, so it needs outbound network access and an
@@ -102,8 +129,20 @@ test-e2e: build-dana build-bindu-web-e2e core-wasm
 screenshots: deps
 	$(FLUTTER) test test/screenshots/desktop.dart
 
-precommit: fmt-check analyze test
+precommit: lint test
+
+# drop heavy build intermediates while keeping final built binaries and bundles.
+clean-intermediates:
+	rm -rf target/debug \
+		target/release/deps target/release/incremental target/release/build \
+		target/release/.fingerprint target/release/examples \
+		target/*/release/deps target/*/release/incremental \
+		target/*/release/build target/*/release/.fingerprint target/*/debug \
+		build/test_cache build/unit_test_assets build/native_assets \
+		build/.last_build_id \
+		test/e2e/.pytest_cache test/e2e/.ruff_cache test/e2e/__pycache__
 
 clean:
 	$(FLUTTER) clean
 	$(CARGO) clean
+	rm -rf dist web/wasm test/e2e/.pytest_cache test/e2e/.ruff_cache test/e2e/__pycache__

@@ -31,6 +31,7 @@ const USAGE: &str = "usage:
   dana fetch <link-or-token> [-o <path>] download a shared file
   dana serve [--config <path>]           share the folders in the config
                                          file until interrupted
+  dana --version                         print the version
 commands for a running `dana serve`:
   dana status                            what it shares and downloads, and
                                          its libraries with a link each
@@ -58,6 +59,9 @@ that started it exits. `serve --no-library` shares no folders and keeps
 nothing: it is a node for a program to share and download single files
 through.";
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const VERSION_SHORT_FLAG: &str = "-V";
+const VERSION_LONG_FLAG: &str = "--version";
 const CONFIG_OPTION: &str = "--config";
 const SOCKET_OPTION: &str = "--socket";
 // for a program that starts `serve` as its own backend: the server stops
@@ -86,6 +90,7 @@ const LOG_ENV: &str = "RUST_LOG";
 const OWN_LOG_DIRECTIVES: [&str; 2] = ["mudita=info", "dana=info"];
 
 enum Command {
+    Version,
     Send(PathBuf),
     Fetch(String, Option<PathBuf>),
     Serve(serve::Options),
@@ -165,6 +170,7 @@ fn parse_args(args: &[&str]) -> Result<Command> {
     let (attached, plain) = (flag(ATTACHED_FLAG), flag(NO_LIBRARY_FLAG));
     let remote = |command| Ok(Command::Remote(command, socket.clone()));
     match args[..] {
+        [VERSION_SHORT_FLAG] | [VERSION_LONG_FLAG] => Ok(Command::Version),
         ["send", file] => Ok(Command::Send(file.into())),
         ["fetch", link] => Ok(Command::Fetch(link.to_string(), None)),
         ["fetch", link, "-o", path] => Ok(Command::Fetch(link.to_string(), Some(path.into()))),
@@ -299,6 +305,10 @@ async fn fetch(link: &str, output: Option<PathBuf>) -> Result<()> {
 
 async fn run(command: Command) -> Result<()> {
     match command {
+        Command::Version => {
+            println!("dana {VERSION}");
+            Ok(())
+        }
         Command::Serve(options) => serve::serve(options).await,
         // blocking, and quick: it only talks to the server's socket.
         Command::Remote(command, socket) => client::run(command, socket),
@@ -332,6 +342,15 @@ async fn main() -> ExitCode {
 mod tests {
     use super::*;
     use tracing::Level;
+
+    #[test]
+    fn version_flags_parse_and_embed_a_version() {
+        assert!(matches!(parse_args(&["-V"]), Ok(Command::Version)));
+        assert!(matches!(parse_args(&["--version"]), Ok(Command::Version)));
+        assert!(!VERSION.is_empty());
+        assert!(!VERSION.starts_with('v'));
+        assert!(parse_args(&["--version", "extra"]).is_err());
+    }
 
     #[test]
     fn the_subcommands_are_send_and_fetch() {

@@ -21,7 +21,12 @@ make run-bindu       # run bindu on linux
 make build-mudita    # the desktop app, for linux, into build/mudita
 make run-mudita      # run the desktop app
 make wasm            # rebuild the core for the browser under web/wasm/
+make bump            # bump Cargo.toml, Cargo.lock, and pubspec.yaml (file-only)
+make release-dana    # package dana into dist/ for the host target
+make release-desktop # package mudita and bindu linux bundles into dist/
+make release-web     # package bindu web build into dist/
 make fmt             # format dart, rust, and python
+make lint            # format check and static analysis
 make precommit       # format check, static analysis, unit tests
 make test-e2e        # live-network transfers between dana and the web app
 make screenshots     # redraw the pictures in README.md, into docs/screenshots
