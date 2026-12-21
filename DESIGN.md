@@ -181,7 +181,7 @@ anything else, so the first slash ends the token. the fragment is never sent
 to the web server hosting the app. every input that takes a link also
 accepts a bare token, or `<token>/<name>`.
 
-the web app is hosted at `http://veilid.tech/mudita/`, so that is the base url
+the web app is hosted at `https://veilid.tech/mudita/`, so that is the base url
 of the links the cli and the native apps produce. the web app builds links
 from the page it is running on, so a locally served build links to itself.
 
@@ -851,13 +851,11 @@ as it verifies:
   there are two stores, chosen when the core starts (`wasm/src/storage.rs`)
   and named in its first log line:
   - the origin private file system, with web locks marking which tab holds
-    what. this is the long-term store, used whenever the page is a secure
-    context (https, or localhost).
-  - indexeddb, one database per download holding a blob per chunk. this is
-    a WORKAROUND for plain http, where the file system and locks do not
-    exist, and the hosted app is on plain http because a veilid node in a
-    page cannot yet be used from https. when it can, the app moves to
-    https and this store (`wasm/src/indexed.rs`) is removed.
+    what. this is the primary store on secure origins (`https://`, or
+    `localhost`), used by hosted builds over veilid 0.6.0 WebTransport + HTTPS.
+  - indexeddb, one database per download holding a blob per chunk. retained as
+    a fallback for plain http local deployments where the file system and web
+    locks are unavailable (`wasm/src/indexed.rs`).
   what a download kept is deleted when it is discarded or replaced. what a
   closed tab left behind is deleted when a page next starts the core; a
   database a live tab still holds open is spared.

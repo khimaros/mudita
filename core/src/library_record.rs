@@ -53,7 +53,7 @@ fn schema() -> Result<DHTSchema> {
 async fn reopen(context: &RoutingContext, kept: &Kept) -> Result<RecordKey> {
     let key = RecordKey::from_str(&kept.key)?;
     let owner = KeyPair::from_str(&kept.owner)?;
-    let opened = context.open_dht_record(key.clone(), Some(owner.clone()));
+    let opened = context.open_dht_record(key.clone(), Some(owner.clone()), None);
     if opened.await.is_ok() {
         return Ok(key);
     }
@@ -61,7 +61,7 @@ async fn reopen(context: &RoutingContext, kept: &Kept) -> Result<RecordKey> {
         .create_dht_record(CRYPTO_KIND_VLD0, schema()?, Some(owner.clone()))
         .await?;
     context.close_dht_record(created.key()).await?;
-    let reopened = context.open_dht_record(key.clone(), Some(owner));
+    let reopened = context.open_dht_record(key.clone(), Some(owner), None);
     reopened.await.map(|_| key).map_err(Into::into)
 }
 

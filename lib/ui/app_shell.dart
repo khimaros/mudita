@@ -7,23 +7,50 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 
-// space: inside a control, between rows and columns, around and between
-// cards, and around the page.
-const double kSpaceIn = 8;
-const double kSpaceRow = 13;
-const double kSpaceCard = 21;
-const double kSpacePage = 34;
+// shared dark-first OLED brand theme tokens (golden-ratio geometry, neutral
+// surfaces, and per-project violet accent #a78bfa).
+class BrandTokens {
+  static const Color darkBg = Color(0xFF09090B);
+  static const Color darkSurface = Color(0xFF121215);
+  static const Color darkStage = Color(0xFF0D0D10);
+  static const Color darkFg = Color(0xFFECECEE);
+  static const Color darkMuted = Color(0xFF8B8B92);
+  static const Color darkBorder = Color(0xFF232329);
+  static const Color darkBorderStrong = Color(0xFF3F3F48);
+
+  static const Color lightBg = Color(0xFFF2F2F5);
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightFg = Color(0xFF111113);
+  static const Color lightMuted = Color(0xFF5C5C64);
+  static const Color lightBorder = Color(0xFFE0E0E6);
+  static const Color lightBorderStrong = Color(0xFFA0A0AA);
+
+  static const Color ok = Color(0xFF4ADE80);
+  static const Color warn = Color(0xFFFBBF24);
+  static const Color err = Color(0xFFF87171);
+
+  static const double radius = 14.0;
+  static const double radiusSm = 9.0;
+  static const double radiusBadge = 5.0;
+}
+
+// golden-ratio spacing: inside a control, between rows and columns, around
+// and between cards, and around the page.
+const double kSpaceIn = 6;
+const double kSpaceRow = 10;
+const double kSpaceCard = 16;
+const double kSpacePage = 26;
 
 // corners: containers, controls, bars.
-const double kRadiusBox = 13;
-const double kRadiusControl = 8;
-const double kRadiusBar = 4;
+const double kRadiusBox = BrandTokens.radius;
+const double kRadiusControl = BrandTokens.radiusSm;
+const double kRadiusBar = BrandTokens.radiusBadge;
 
 // heights: every button, field and chip; the send/receive switch; the bar
 // along the top; the log bar along the bottom.
 const double kControlHeight = 34;
 const double kNavHeight = 42;
-const double kTopBarHeight = 60;
+const double kTopBarHeight = kControlHeight + 2 * kSpaceRow;
 const double kStatusHeight = 44;
 
 // the row grid: [lead] [content] [action], and a right-aligned size.
@@ -60,33 +87,28 @@ const double kLineWidth = 1;
 const double kDashLength = 4;
 const double kDisabledOpacity = 0.5;
 
-// the logo: a ring and a dot in a tile the size of a control.
-const double kLogoRingInset = 6;
-const double kLogoRingWidth = 2;
-const double kLogoDotInset = 12;
-
-// matches the gnome/libadwaita default "blue" accent (#3584e4).
-const Color kColorAccent = Color(0xFF3584E4);
-const Color kColorAccentSoft = Color(0x293584E4);
-const Color kColorAccentRing = Color(0x8C3584E4);
+// project violet accent (#a78bfa) over the shared OLED neutral shell.
+const Color kColorAccent = Color(0xFFA78BFA);
+const Color kColorAccentSoft = Color(0x29A78BFA);
+const Color kColorAccentRing = Color(0x8CA78BFA);
 // what fills the transfers button as far as the transfers have got, and
 // what dims the page behind the panel.
 const Color kColorAccentFill = kColorAccentRing;
-const Color kColorShade = Color(0x9908090C);
-const Color kColorBg = Color(0xFF121318);
-const Color kColorSurface = Color(0xFF1B1C22);
+const Color kColorShade = Color(0x9909090B);
+const Color kColorBg = BrandTokens.darkBg;
+const Color kColorSurface = BrandTokens.darkSurface;
 // the bar across the top of a card that has one, a shade off the card.
-const Color kColorHead = Color(0xFF22242C);
-const Color kColorRaised = Color(0xFF262830);
-const Color kColorWell = Color(0xFF0C0D11);
-const Color kColorLine = Color(0xFF2F313B);
-const Color kColorLineStrong = Color(0xFF454857);
-const Color kColorText = Color(0xFFE6E6EA);
-const Color kColorDim = Color(0xFF9A9CAB);
-const Color kColorOnAccent = Color(0xFFFFFFFF);
-const Color kColorGreen = Color(0xFF4CAF7A);
-const Color kColorAmber = Color(0xFFE0A030);
-const Color kColorRed = Color(0xFFE5626A);
+const Color kColorHead = Color(0xFF18181D);
+const Color kColorRaised = Color(0xFF1B1B20);
+const Color kColorWell = BrandTokens.darkStage;
+const Color kColorLine = BrandTokens.darkBorder;
+const Color kColorLineStrong = BrandTokens.darkBorderStrong;
+const Color kColorText = BrandTokens.darkFg;
+const Color kColorDim = BrandTokens.darkMuted;
+const Color kColorOnAccent = BrandTokens.darkBg;
+const Color kColorGreen = BrandTokens.ok;
+const Color kColorAmber = BrandTokens.warn;
+const Color kColorRed = BrandTokens.err;
 
 const double _kLineHeight = 21;
 const String _kMonoFamily = 'monospace';
@@ -136,10 +158,52 @@ void setUpLogging() {
   );
 }
 
-ThemeData appTheme(Brightness brightness) => ThemeData(
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: kColorAccent,
+ThemeData buildBrandTheme({
+  required Color accent,
+  Brightness brightness = Brightness.dark,
+}) {
+  final isDark = brightness == Brightness.dark;
+  final bg = isDark ? BrandTokens.darkBg : BrandTokens.lightBg;
+  final surface = isDark ? BrandTokens.darkSurface : BrandTokens.lightSurface;
+  final fg = isDark ? BrandTokens.darkFg : BrandTokens.lightFg;
+  final muted = isDark ? BrandTokens.darkMuted : BrandTokens.lightMuted;
+  final border = isDark ? BrandTokens.darkBorder : BrandTokens.lightBorder;
+  final onAccent = accent.computeLuminance() > 0.30
+      ? BrandTokens.darkBg
+      : BrandTokens.darkFg;
+
+  final scheme = ColorScheme(
     brightness: brightness,
-  ),
-  useMaterial3: true,
-);
+    primary: accent,
+    onPrimary: onAccent,
+    secondary: fg,
+    onSecondary: bg,
+    error: BrandTokens.err,
+    onError: BrandTokens.darkBg,
+    surface: surface,
+    onSurface: fg,
+    outline: border,
+    outlineVariant: border,
+    onSurfaceVariant: muted,
+  );
+
+  return ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: bg,
+    dividerColor: border,
+    splashFactory: NoSplash.splashFactory,
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BrandTokens.radius),
+        side: BorderSide(color: border),
+      ),
+    ),
+  );
+}
+
+ThemeData appTheme(Brightness brightness) =>
+    buildBrandTheme(accent: kColorAccent, brightness: brightness);

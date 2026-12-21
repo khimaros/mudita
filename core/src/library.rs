@@ -139,9 +139,8 @@ pub async fn kept_leaves(state: &dyn StateStore, id: &str, stamp: Stamp) -> Opti
     let kept = state.get(&leaves_name(id)).await?;
     let (written, leaves) = kept.split_at_checked(STAMP_BYTES)?;
     let whole = leaves.len() == piece_count(stamp.0) as usize * HASH_BYTES;
-    let hashes = leaves.chunks_exact(HASH_BYTES);
-    (written == stamp_bytes(stamp) && whole)
-        .then(|| hashes.map(|h| h.try_into().unwrap()).collect())
+    let (hashes, _) = leaves.as_chunks::<HASH_BYTES>();
+    (written == stamp_bytes(stamp) && whole).then(|| hashes.to_vec())
 }
 
 /// keep a file's leaf hashes, so that it is hashed once.

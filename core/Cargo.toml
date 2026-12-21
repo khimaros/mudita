@@ -41,11 +41,11 @@ futures-util = { version = "0.3.34", default-features = false, features = [
 # drop the debug command interface and backtraces; which runtime veilid runs
 # on follows the target.
 [target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
-veilid-core = { version = "=0.5.7", default-features = false, features = [
+veilid-core = { version = "=0.6.0", default-features = false, features = [
     "default-tokio",
 ] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
-veilid-core = { version = "=0.5.7", default-features = false, features = [
+veilid-core = { version = "=0.6.0", default-features = false, features = [
     "default-wasm",
 ] }

@@ -5,9 +5,9 @@ resolver = "2"
 members = ["core", "cli", "wasm"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-rust-version = "1.89.0"
+rust-version = "1.95.0"
 publish = false
 
 [workspace.dependencies]

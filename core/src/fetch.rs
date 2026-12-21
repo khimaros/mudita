@@ -601,7 +601,7 @@ pub async fn file_key(api: &VeilidAPI, file: &FileEntry) -> Result<RecordKey> {
 /// takes a network lookup, which is retried.
 pub async fn open_record(context: &RoutingContext, key: &RecordKey) -> Result<()> {
     retry(|| async move {
-        let opened = context.open_dht_record(key.clone(), None).await;
+        let opened = context.open_dht_record(key.clone(), None, None).await;
         Ok(opened.map(drop)?)
     })
     .await

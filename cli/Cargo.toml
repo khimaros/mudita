@@ -32,6 +32,6 @@ tracing-subscriber = { version = "0.3.23", default-features = false, features = 
 ] }
 # for the node's config and the log field mapper; the same release the core
 # is pinned to.
-veilid-core = { version = "=0.5.7", default-features = false, features = [
+veilid-core = { version = "=0.6.0", default-features = false, features = [
     "default-tokio",
 ] }

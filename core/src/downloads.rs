@@ -231,7 +231,7 @@ impl Downloads {
         // reopened as a writer, which a peer holding a slot must be.
         let keys = share_keys(blake3_hash, &root, manifest.size);
         let writer = Some(owner_keypair(&keys));
-        drop(context.open_dht_record(key.clone(), writer).await?);
+        drop(context.open_dht_record(key.clone(), writer, None).await?);
         let name = name_of(context, &key, asked.as_deref(), &given).await;
         let size = manifest.size;
         let sink = sinks.create(&save_name(&name), size).await?;

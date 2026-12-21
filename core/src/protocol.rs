@@ -51,7 +51,7 @@ pub const NAME_MAX: usize = 255;
 /// what a file is saved as when nobody has given it a name.
 pub const FALLBACK_NAME: &str = "download";
 /// where the web app is hosted. share links open there.
-pub const LINK_BASE: &str = "http://veilid.tech/mudita/";
+pub const LINK_BASE: &str = "https://veilid.tech/mudita/";
 /// what the fragment of a link to a library starts with.
 pub const LIBRARY_PREFIX: &str = "library/";
 // what parts a file's token from its name in a link.
@@ -499,10 +499,7 @@ pub fn decode_piece_reply(reply: &[u8], piece_len: usize) -> Result<(&[u8], Vec<
         return Err("malformed piece reply".into());
     }
     let (piece, proof) = body.split_at(piece_len);
-    let proof = proof
-        .chunks_exact(HASH_BYTES)
-        .map(|h| h.try_into().unwrap())
-        .collect();
+    let proof = proof.as_chunks::<HASH_BYTES>().0.to_vec();
     Ok((piece, proof))
 }
 
@@ -515,7 +512,7 @@ pub fn hash_from_hex(hex: &str) -> Result<Hash> {
         return Err("invalid hash".into());
     }
     let mut hash = [0; HASH_BYTES];
-    for (byte, pair) in hash.iter_mut().zip(hex.as_bytes().chunks_exact(2)) {
+    for (byte, pair) in hash.iter_mut().zip(hex.as_bytes().as_chunks::<2>().0) {
         *byte = u8::from_str_radix(std::str::from_utf8(pair)?, 16)?;
     }
     Ok(hash)

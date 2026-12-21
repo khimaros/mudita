@@ -529,7 +529,7 @@ mod tests {
     #[test]
     fn a_library_link_is_browsed_and_not_downloaded() {
         let unused = || -> Result<SearchResults> { panic!("no search is needed for a link") };
-        let link = "http://veilid.tech/mudita/#library/VLD0%3Aabc%3Adef";
+        let link = "https://veilid.tech/mudita/#library/VLD0%3Aabc%3Adef";
         let refused = download_params(link, unused).unwrap_err();
         assert!(refused.to_string().contains("dana browse"));
         let unused = || -> Result<SearchResults> { panic!("no search is needed for a link") };

@@ -5,6 +5,7 @@ MISE := mise exec --
 FLUTTER := $(MISE) flutter
 DART := $(MISE) dart
 CARGO := $(MISE) cargo
+PYTHON := $(MISE) python3
 DANA := target/release/dana
 RUST_REMAP := --remap-path-prefix=$(CURDIR)=/src --remap-path-prefix=$(HOME)=/build
 E2E := cd test/e2e && $(MISE) uv run
@@ -19,12 +20,12 @@ MUDITA_ID := com.khimaros.mudita
 BINDU_ID := com.khimaros.mudita.bindu
 
 .PHONY: build build-dana build-bindu-web build-bindu-web-e2e build-bindu \
-	build-mudita run-bindu run-mudita deps wasm core-wasm \
-	bump release-dana release-desktop release-web release-checksums \
-	lint analyze fmt fmt-check test test-e2e screenshots precommit \
+	build-mudita web-tarball run-bindu run-mudita deps wasm core-wasm \
+	bump release release-dana release-desktop release-web release-checksums \
+	lint analyze fmt fmt-check test test-e2e media screenshots precommit \
 	clean-intermediates clean
 
-build: build-dana build-bindu-web
+build: build-dana build-bindu-web web-tarball
 
 # the command line and the server: dana.
 build-dana:
@@ -32,7 +33,14 @@ build-dana:
 
 # the web app is the flutter build plus the core it loads from wasm/.
 build-bindu-web: deps core-wasm
+	rm -rf build/web
 	$(FLUTTER) build web --base-href $(WEB_BASE_HREF)
+
+# deterministic flat web bundle for deployment under /mudita/ (e.g. cinch blobs).
+web-tarball: build-bindu-web
+	mkdir -p dist
+	tar --sort=name --mtime='UTC 1970-01-01' --owner=0 --group=0 --numeric-owner \
+		--exclude=.last_build_id -cf - -C build/web . | gzip -n > dist/mudita-web.tar.gz
 
 # served from / with the window.muditaTest hook compiled in.
 build-bindu-web-e2e: deps core-wasm
@@ -77,12 +85,15 @@ wasm core-wasm:
 # file-only version bump across Cargo.toml, Cargo.lock, and pubspec.yaml.
 # defaults to minor bump (X.Y.Z -> X.(Y+1).0); override with LEVEL=, VERSION=, BUILD=.
 bump:
-	python3 scripts/bump.py \
+	$(PYTHON) scripts/bump.py \
 		$(if $(LEVEL),--level $(LEVEL)) \
 		$(if $(VERSION),--version $(VERSION)) \
 		$(if $(BUILD),--build $(BUILD))
 
 # forge-portable release archives and checksums into dist/.
+release: release-dana release-desktop release-web
+	bash scripts/release.sh checksums
+
 release-dana:
 	$(MISE) bash scripts/release.sh dana
 
@@ -97,7 +108,7 @@ release-checksums:
 
 lint: fmt-check analyze
 
-analyze:
+analyze: deps
 	$(FLUTTER) analyze
 	$(CARGO) clippy --workspace --all-targets -- -D warnings
 	$(E2E) ruff check .
@@ -112,17 +123,22 @@ fmt-check:
 	$(CARGO) fmt --all --check
 	$(E2E) ruff format --check .
 
-# hermetic: dart unit + widget tests, rust unit tests, and release checks.
-test:
+# hermetic: dart unit + widget tests, rust unit tests, and release/brand checks.
+test: deps
 	$(FLUTTER) test
 	$(CARGO) test --workspace
-	python3 test/test_release_workflow.py
+	$(PYTHON) test/test_release_workflow.py
+	$(PYTHON) test/test_brand_media.py
 
 # transfers real files between the cli, the web app and the core in a page
 # over the live veilid network, so it needs outbound network access and an
 # installed chrome.
 test-e2e: build-dana build-bindu-web-e2e core-wasm
 	$(E2E) pytest
+
+# deterministic 1280x800 dark-mode hero screenshot into docs/media/hero.png.
+media: deps
+	$(FLUTTER) test test/screenshots/media.dart
 
 # the pictures of the desktop app in README.md, drawn over a fake server
 # into docs/screenshots.

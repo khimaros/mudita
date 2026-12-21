@@ -73,7 +73,7 @@ pub async fn open_share(
 ) -> Result<RecordKey> {
     let key = record_key(api, keys).await?;
     let owner = owner_keypair(keys);
-    let opened = context.open_dht_record(key.clone(), Some(owner.clone()));
+    let opened = context.open_dht_record(key.clone(), Some(owner.clone()), None);
     if opened.await.is_ok() {
         return Ok(key);
     }
@@ -83,7 +83,7 @@ pub async fn open_share(
         .create_dht_record(CRYPTO_KIND_VLD0, record_schema()?, Some(owner.clone()))
         .await?;
     context.close_dht_record(created.key()).await?;
-    let reopened = context.open_dht_record(key.clone(), Some(owner));
+    let reopened = context.open_dht_record(key.clone(), Some(owner), None);
     reopened.await.map(|_| key).map_err(Into::into)
 }
 

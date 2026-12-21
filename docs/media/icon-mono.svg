@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+  <line stroke="currentColor" x1="20.6" y1="15.2" x2="12.2" y2="31.8"/>
+  <line stroke="currentColor" x1="27.4" y1="15.2" x2="35.8" y2="31.8"/>
+  <line stroke="currentColor" x1="16" y1="38" x2="32" y2="38"/>
+  <circle stroke="currentColor" cx="24" cy="9" r="6.6"/>
+  <circle stroke="currentColor" cx="9" cy="38" r="6.6"/>
+  <circle stroke="currentColor" cx="39" cy="38" r="6.6"/>
+  <polygon stroke="currentColor" points="24,20.5 29,26.5 24,32.5 19,26.5"/>
+</svg>

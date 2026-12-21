@@ -22,13 +22,16 @@ make build-mudita    # the desktop app, for linux, into build/mudita
 make run-mudita      # run the desktop app
 make wasm            # rebuild the core for the browser under web/wasm/
 make bump            # bump Cargo.toml, Cargo.lock, and pubspec.yaml (file-only)
+make release         # package dana, desktop bundles, web app, and SHA256SUMS into dist/
 make release-dana    # package dana into dist/ for the host target
 make release-desktop # package mudita and bindu linux bundles into dist/
 make release-web     # package bindu web build into dist/
+make clean-intermediates # drop heavy build intermediates while keeping final outputs
 make fmt             # format dart, rust, and python
 make lint            # format check and static analysis
 make precommit       # format check, static analysis, unit tests
 make test-e2e        # live-network transfers between dana and the web app
+make media           # regenerate 1280x800 dark hero into docs/media/hero.png
 make screenshots     # redraw the pictures in README.md, into docs/screenshots
 ```
 

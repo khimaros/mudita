@@ -36,11 +36,11 @@ console_error_panic_hook = "0.1.7"
 
 # for the node's config; the same release and features the core builds with.
 [target.'cfg(not(all(target_arch = "wasm32", target_os = "unknown")))'.dependencies]
-veilid-core = { version = "=0.5.7", default-features = false, features = [
+veilid-core = { version = "=0.6.0", default-features = false, features = [
     "default-tokio",
 ] }
 
 [target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
-veilid-core = { version = "=0.5.7", default-features = false, features = [
+veilid-core = { version = "=0.6.0", default-features = false, features = [
     "default-wasm",
 ] }

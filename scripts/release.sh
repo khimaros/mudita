@@ -73,6 +73,30 @@ build_dana() {
   tar_and_clean "$name"
 }
 
+write_desktop_entry() {
+  local app="$1"
+  local dest="$2"
+  local app_id comment
+  if [ "$app" = "mudita" ]; then
+    app_id="com.khimaros.mudita"
+    comment="direct peer-to-peer file transfer over the veilid network"
+  else
+    app_id="com.khimaros.mudita.bindu"
+    comment="single-file peer-to-peer transfer over the veilid network"
+  fi
+  cp "$ROOT/linux/runner/resources/mudita.png" "$dest/${app}.png"
+  cat > "$dest/${app}.desktop" <<EOF
+[Desktop Entry]
+Type=Application
+Name=${app}
+Comment=${comment}
+Exec=${app}
+Icon=${app}
+Categories=Network;FileTransfer;
+StartupWMClass=${app_id}
+EOF
+}
+
 build_desktop() {
   local tag="${1:-$(default_tag)}"
   local target="${2:-$(host_target)}"
@@ -87,6 +111,7 @@ build_desktop() {
     rm -rf "$DIST/$name"
     mkdir -p "$DIST"
     cp -r "$ROOT/build/$app" "$DIST/$name"
+    write_desktop_entry "$app" "$DIST/$name"
     copy_docs "$DIST/$name"
     tar_and_clean "$name"
   done

@@ -9,7 +9,7 @@ const String _kNameMark = '/';
 const String _kLibraryPrefix = 'library/';
 
 /// where the web app is hosted; the base of links made by native builds.
-const String kHostedBase = 'http://veilid.tech/mudita/';
+const String kHostedBase = 'https://veilid.tech/mudita/';
 
 /// the url share links are built on. a web build passes the [page] it is
 /// running in, so links made on a dev or e2e server point back at that

@@ -459,7 +459,13 @@ impl Engine {
             Ok(request) => {
                 let id = request.id;
                 let outcome = match Call::of(request) {
-                    Ok(call) => self.handle(call).await,
+                    // type-erase the dispatch future so callers do not inherit
+                    // the deep veilid-core + quinn future graph.
+                    Ok(call) => {
+                        let work: crate::store::BoxFuture<'_, Result<Value>> =
+                            Box::pin(self.handle(call));
+                        work.await
+                    }
                     Err(err) => Err(err),
                 };
                 encode_response(id, outcome)

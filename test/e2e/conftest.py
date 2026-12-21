@@ -57,7 +57,7 @@ SECURE_STORAGE = "opfs"
 READY_TIMEOUT_MS = 240_000
 TRANSFER_TIMEOUT_MS = 600_000
 # links are made for the hosted app; only what follows the '#' matters here.
-WEB_LINK_BASE = "http://veilid.tech/mudita/#"
+WEB_LINK_BASE = "https://veilid.tech/mudita/#"
 # the link `danasend` logs, which says what the file is called there.
 LINK_LOG = r"INFO dana: link: (\S+)$"
 

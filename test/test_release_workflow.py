@@ -7,6 +7,8 @@ import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/release.yml"
+PAGES_WORKFLOW = ROOT / ".github/workflows/pages.yml"
+RELEASE_NOTES = ROOT / ".github/release-notes.md"
 RELEASE_SCRIPT = ROOT / "scripts/release.sh"
 WASM_SCRIPT = ROOT / "scripts/build_core_wasm.sh"
 BUMP_SCRIPT = ROOT / "scripts/bump.py"
@@ -278,6 +280,70 @@ class ReleaseWorkflowTest(unittest.TestCase):
             self.assertIn('name = "r-efi"\nversion = "0.0.1"', lock)
             self.assertIn('name = "other-local"\nversion = "0.0.1"', lock)
             self.assertIn("version: 0.2.0+2000000", (root / "pubspec.yaml").read_text())
+
+    def test_release_notes_and_publish_wiring(self):
+        self.assertTrue(RELEASE_NOTES.is_file(), f"missing {RELEASE_NOTES}")
+        notes = RELEASE_NOTES.read_text(encoding="utf-8")
+        self.assertTrue(notes.isascii(), "release-notes.md must be ASCII only")
+        self.assertIsNone(LOCAL_PATH.search(notes))
+        self.assertIn("## install", notes)
+        self.assertIn("reap install", notes)
+        self.assertIn("SHA256SUMS", notes)
+        self.assertIn("## quick start", notes)
+        publish_job = self.text.split("\n  publish:", 1)[1].split("\n  pages:", 1)[0]
+        self.assertIn("actions/checkout@", publish_job)
+        self.assertIn('--notes "$(cat .github/release-notes.md)"', publish_job)
+        self.assertIn("--generate-notes", publish_job)
+
+    def test_tag_only_github_pages(self):
+        self.assertFalse(
+            PAGES_WORKFLOW.exists(),
+            "branch-push pages.yml should not exist; deploy Pages from release.yml tags",
+        )
+        self.assertIn(
+            "actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf",
+            self.text,
+        )
+        self.assertIn("\n  pages:\n", self.text)
+        pages_job = self.text.split("\n  pages:\n", 1)[1]
+        self.assertIn("needs: publish", pages_job)
+        self.assertIn("pages: write", pages_job)
+        self.assertIn("id-token: write", pages_job)
+        self.assertIn("name: github-pages", pages_job)
+        self.assertIn(
+            "actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346",
+            pages_job,
+        )
+
+    def test_desktop_bundles_include_reap_metadata(self):
+        script = RELEASE_SCRIPT.read_text(encoding="utf-8")
+        self.assertIn(".desktop", script)
+        self.assertIn("mudita.png", script)
+
+    def test_makefile_canonical_targets_and_deps(self):
+        makefile = MAKEFILE.read_text(encoding="utf-8")
+        for target in (
+            "build",
+            "lint",
+            "test",
+            "test-e2e",
+            "precommit",
+            "bump",
+            "release",
+            "clean",
+            "clean-intermediates",
+        ):
+            self.assertRegex(
+                makefile,
+                rf"(?m)^{re.escape(target)}:",
+                f"Makefile missing canonical target {target}",
+            )
+        self.assertRegex(makefile, r"(?m)^analyze:.*\bdeps\b")
+        self.assertRegex(makefile, r"(?m)^test:.*\bdeps\b")
+        self.assertRegex(
+            makefile,
+            r"(?m)^release:.*\brelease-dana\b.*\brelease-desktop\b.*\brelease-web\b",
+        )
 
     def test_no_local_paths_or_unsigned_apk(self):
         self.assertTrue(self.workflow_exists, f"missing {WORKFLOW}")

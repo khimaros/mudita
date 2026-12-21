@@ -17,7 +17,7 @@ SEEN_SLACK_SECONDS = 120
 NOTICE_SECONDS = 120
 LEAVING_LOG = "leaving the swarm"
 LEAVING_POLL_SECONDS = 0.2
-LIBRARY_LINK_BASE = "http://veilid.tech/mudita/#library/"
+LIBRARY_LINK_BASE = "https://veilid.tech/mudita/#library/"
 
 
 def test_the_socket_answers_before_the_node_is_ready(servers):

@@ -583,37 +583,61 @@ class _Logo extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: kControlHeight,
     height: kControlHeight,
+    padding: const EdgeInsets.all(5),
     decoration: BoxDecoration(
       color: kColorWell,
       borderRadius: BorderRadius.circular(kRadiusControl),
       border: Border.all(color: kColorLine),
     ),
-    child: Stack(
-      children: [
-        Positioned.fill(
-          child: Container(
-            margin: const EdgeInsets.all(kLogoRingInset),
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: kColorAccentRing,
-                width: kLogoRingWidth,
-              ),
-            ),
-          ),
-        ),
-        Positioned.fill(
-          child: Container(
-            margin: const EdgeInsets.all(kLogoDotInset),
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              color: kColorAccent,
-            ),
-          ),
-        ),
-      ],
-    ),
+    child: const CustomPaint(painter: _LogoMarkPainter()),
   );
+}
+
+// draws the 48x48 violet swarm mark from docs/media/icon.svg without adding an
+// external svg package.
+class _LogoMarkPainter extends CustomPainter {
+  const _LogoMarkPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 48;
+    void line(double x1, double y1, double x2, double y2, Color color) {
+      canvas.drawLine(
+        Offset(x1 * s, y1 * s),
+        Offset(x2 * s, y2 * s),
+        Paint()
+          ..color = color
+          ..strokeWidth = 2.6 * s
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+
+    void node(double cx, double cy, Color fill, Color glint) {
+      canvas.drawCircle(Offset(cx * s, cy * s), 6.8 * s, Paint()..color = fill);
+      canvas.drawCircle(
+        Offset((cx - 1.5) * s, (cy - 1.5) * s),
+        2.2 * s,
+        Paint()..color = glint,
+      );
+    }
+
+    line(24, 9, 9, 38, const Color(0xFF6D28D9));
+    line(24, 9, 39, 38, kColorAccent);
+    line(9, 38, 39, 38, const Color(0xFF5B21B6));
+    node(24, 9, kColorAccent, const Color(0xFFEDE9FE));
+    node(9, 38, const Color(0xFF7C3AED), const Color(0xFFDDD6FE));
+    node(39, 38, const Color(0xFF6D28D9), const Color(0xFFC4B5FD));
+    final diamond = Path()
+      ..moveTo(24 * s, 20.5 * s)
+      ..lineTo(29 * s, 26.5 * s)
+      ..lineTo(24 * s, 32.5 * s)
+      ..lineTo(19 * s, 26.5 * s)
+      ..close();
+    canvas.drawPath(diamond, Paint()..color = const Color(0xFFF5F3FF));
+  }
+
+  @override
+  bool shouldRepaint(_LogoMarkPainter old) => false;
 }
 
 /// tell the user something in passing. the messenger is taken, not found,

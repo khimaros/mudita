@@ -31,8 +31,10 @@ fi
 
 echo "compiling the mudita core to wasm ..."
 REMAP="--remap-path-prefix=${ROOT}=/src --remap-path-prefix=${HOME:-/build}=/build"
-( cd "$ROOT" && RUSTFLAGS="${RUSTFLAGS:+$RUSTFLAGS }$REMAP" cargo build --locked --"$PROFILE" --target "$TARGET" -p mudita-wasm )
+# web_sys_unstable_apis is required for web-sys WebTransport bindings in veilid 0.6.0.
+( cd "$ROOT" && RUSTFLAGS="--cfg=web_sys_unstable_apis ${RUSTFLAGS:+$RUSTFLAGS }$REMAP" cargo build --locked --"$PROFILE" --target "$TARGET" -p mudita-wasm )
 
+rm -rf "$OUT"
 mkdir -p "$OUT"
 wasm-bindgen --out-dir "$OUT" --out-name "$OUT_NAME" --target web "$BUILT"
 echo "wrote the mudita core wasm to $OUT"
